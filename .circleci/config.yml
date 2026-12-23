@@ -1,0 +1,47 @@
+# Decides whether a macOS run is needed. Runs on a small Linux machine, so asking the question costs no macOS credits.
+#
+# Nothing runs when this repository changes. A pipeline does work only when
+#   - someone starts it by hand (or through the API) with run_macos = true, or
+#   - the schedule trigger fires (it looks at Deciplain's main branch).
+# See README.md.
+version: 2.1
+setup: true
+
+parameters:
+  run_macos:
+    description: "Start a macOS arm64 run by hand"
+    type: boolean
+    default: false
+  commit:
+    description: "Deciplain commit, tag or branch to check; empty means the head of main"
+    type: string
+    default: ""
+  suite:
+    description: "full = every test; mandatory = the security and platform modules only (never enough for a release)"
+    type: enum
+    enum: [full, mandatory]
+    default: full
+
+jobs:
+  decide:
+    docker:
+      - image: cimg/python:3.13
+    resource_class: small
+    environment:
+      RUN_MACOS: << pipeline.parameters.run_macos >>
+      COMMIT: << pipeline.parameters.commit >>
+    steps:
+      - checkout
+      - restore_cache:
+          name: Last main commit that passed on macOS
+          keys:
+            - macos-passed-v1-
+      - run:
+          name: Is a macOS run needed?
+          command: python3 -I scripts/decide.py
+
+workflows:
+  decide:
+    when: pipeline.parameters.run_macos == true or pipeline.event.name == "schedule"
+    jobs:
+      - decide

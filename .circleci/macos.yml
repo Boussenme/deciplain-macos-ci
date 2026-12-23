@@ -1,0 +1,80 @@
+# The native macOS Apple Silicon run. Started only by config.yml, for one exact Deciplain commit.
+# Free plan only: 200 credits a minute. No secrets, no signing certificate, no API key, no model request.
+version: 2.1
+
+parameters:
+  # declared in config.yml too; CircleCI hands them over
+  run_macos: {type: boolean, default: false}
+  commit: {type: string, default: ""}
+  suite: {type: enum, enum: [full, mandatory], default: full}
+  # set by scripts/decide.py
+  target_sha: {type: string, default: ""}
+  on_main: {type: boolean, default: false}
+  reason: {type: string, default: ""}
+
+jobs:
+  macos-arm64:
+    macos:
+      xcode: 16.4.0  # macOS 15.3.2 with Python 3.13: the same macOS major version as GitHub's macos-15 machines
+    resource_class: m4pro.medium
+    environment:
+      TARGET_SHA: << pipeline.parameters.target_sha >>
+      SUITE: << pipeline.parameters.suite >>
+      REASON: << pipeline.parameters.reason >>
+      HARNESS_SHA: << pipeline.git.revision >>
+      PIPELINE_ID: << pipeline.id >>
+      PYTHONDONTWRITEBYTECODE: "1"
+      LUNA_SOL_DISABLE_DESKTOP_NOTIFICATIONS: "1"
+      LUNA_SOL_SUPPRESS_DESKTOP_DIALOG: "1"
+    steps:
+      - checkout
+      - run:
+          name: Machine, exact commit and clean source
+          command: python3 -I scripts/evidence.py begin
+      - run:
+          name: Python and Node packages
+          command: python3 -I scripts/evidence.py run dependencies
+      - run:
+          name: Build the interface
+          command: python3 -I scripts/evidence.py run interface
+      - run:
+          name: Keychain, local socket, process, lock and Seatbelt mechanisms
+          command: python3 -I scripts/evidence.py run mechanisms
+      - run:
+          name: Test suite
+          when: always  # one run gives the whole picture; the last step fails the job if anything failed
+          command: python3 -I scripts/evidence.py run suite
+      - run:
+          name: Build Deciplain.app and the disk image
+          when: always
+          command: python3 -I scripts/evidence.py run package
+      - run:
+          name: Start, check and stop the app from the disk image
+          when: always
+          command: python3 -I scripts/evidence.py run app_smoke
+      - run:
+          name: Update test (a newer copy replaces the app while it runs)
+          when: always
+          command: python3 -I scripts/evidence.py run update
+      - run:
+          name: Verdict, evidence and checksums
+          when: always
+          command: python3 -I scripts/evidence.py finish
+      - store_artifacts:
+          path: out
+          destination: not-a-release
+      - when:
+          condition: << pipeline.parameters.on_main >>
+          steps:
+            - run:
+                name: Remember this main commit as passed
+                command: mkdir -p ~/macos-passed && printf '%s\n' "$TARGET_SHA" > ~/macos-passed/sha
+            - save_cache:
+                key: macos-passed-v1-{{ epoch }}
+                paths: [~/macos-passed]
+
+workflows:
+  macos-arm64:
+    when: pipeline.parameters.target_sha != ""
+    jobs:
+      - macos-arm64

@@ -1,0 +1,361 @@
+{
+ "canonical_repository": "https://github.com/Boussenme/deciplain",
+ "harness_repository": "https://github.com/Boussenme/deciplain-macos-ci",
+ "unrelated_to_macos": [
+  "*.md",
+  "docs/*",
+  "mkdocs.yml",
+  "LICENSE",
+  "NOTICE",
+  ".gitignore",
+  ".github/*",
+  "brand/*",
+  "frontend/src/*",
+  "frontend/public/*",
+  "frontend/index.html",
+  "packaging/windows/*",
+  "tools/windows_device_test/*",
+  "tools/window_test/*",
+  "install.sh",
+  "uninstall.sh",
+  "backend/platform_support/_win32.py",
+  "backend/platform_support/sandbox_windows.py",
+  "backend/platform_support/window_windows.py"
+ ],
+ "required_steps": [
+  "dependencies",
+  "interface",
+  "mechanisms",
+  "suite",
+  "package",
+  "app_smoke",
+  "update"
+ ],
+ "required_mechanisms": [
+  "platform_detected",
+  "peer_credentials_xucred",
+  "boot_time_sysctl",
+  "process_liveness",
+  "file_lock_excludes_other_process",
+  "links_refused_private_dir",
+  "state_folder_location",
+  "keychain_round_trip",
+  "model_code_and_agents_sandboxed"
+ ],
+ "required_app_smoke": [
+  "diagnostics_ready",
+  "server_start_no_browser",
+  "status_running",
+  "server_stop",
+  "status_stopped",
+  "package_launcher_doctor"
+ ],
+ "required_update": [
+  "old_copy_starts",
+  "copies_differ",
+  "new_copy_replaces_the_old_server",
+  "server_runs_the_new_code",
+  "second_launch_reuses_it",
+  "stops",
+  "data_kept"
+ ],
+ "mandatory_modules": [
+  "tests.test_platform_layer",
+  "tests.test_platform_x2",
+  "tests.test_platform_x5",
+  "tests.test_x6_agent_sandbox",
+  "tests.test_x6_cross_platform",
+  "tests.test_x6_sign_in",
+  "tests.test_x2_followups",
+  "tests.test_connected_accounts",
+  "tests.test_portability_foundation",
+  "tests.test_gap2b_orchestrator_api_security",
+  "tests.test_trusted_device_v2_security",
+  "tests.test_safety_remediation",
+  "tests.test_focused_safety_checks_20261210",
+  "tests.test_notion_approval_authority",
+  "tests.test_sqlite_portability",
+  "tests.test_no_model_permissions",
+  "tests.test_public_export_scan",
+  "tests.test_requirements_complete"
+ ],
+ "reviewed_skips_source": "Deciplain 0.1.0-rc.4 (cdeb63b), GitHub Actions run 51413299809, macos-15 arm64: 675 passed, 0 failed, 216 skipped. A skip not listed here fails the run.",
+ "reviewed_skips": {
+  "Linux desktop behaviour (browsers found on PATH); the Windows and macOS paths are tested in tests/test_platform_x2.py": [
+   "tests.test_desktop_portability.BrowserWindowTests.test_chromium_browsers_keep_the_app_window",
+   "tests.test_desktop_portability.BrowserWindowTests.test_firefox_gets_its_own_clean_profile_window",
+   "tests.test_desktop_portability.BrowserWindowTests.test_no_supported_browser_names_both_options_and_the_address"
+  ],
+  "Linux desktop behaviour (browsers on PATH, zenity); the Windows and macOS paths are tested in tests/test_platform_x2.py": [
+   "tests.test_portability_foundation.DesktopFallbackTests.test_any_chromium_based_browser_opens_the_app_window",
+   "tests.test_portability_foundation.DesktopFallbackTests.test_the_folder_dialog_falls_back_to_zenity_and_never_to_a_typed_path"
+  ],
+  "Linux desktop behaviour (kdialog, zenity, the desktop portal); the Windows and macOS paths are tested in tests/test_platform_x2.py": [
+   "tests.test_desktop_portability.FolderDialogOrderTests.test_portal_is_used_only_without_kdialog_and_zenity"
+  ],
+  "Noto Sans Display not installed": [
+   "tests.test_deciplain_branding.DeciplainBrandingTests.test_logo_code_matches_generator"
+  ],
+  "Windows": [
+   "tests.test_x6_agent_sandbox.NativeAgentIsolationCheckTests.test_windows_refuses_coding_agents_even_though_the_check_passes"
+  ],
+  "Windows only": [
+   "tests.test_platform_x5.SystemFoldersAreNeverProjectsTests.test_windows_system_folders_are_refused",
+   "tests.test_platform_x5.WindowsSandboxDetailTests.test_each_run_gets_its_own_appcontainer_and_leaves_no_profile_behind",
+   "tests.test_platform_x5.WindowsSandboxDetailTests.test_the_job_limits_memory"
+  ],
+  "a real Windows console window": [
+   "tests.test_x6_sign_in.SignInWindowTests.test_a_real_console_window_runs_the_command"
+  ],
+  "bwrap is required for the sandboxed status checks": [
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_a_cli_that_asks_for_a_pasted_code_instead_is_stopped_and_the_code_sign_in_offered",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_a_network_failure_starts_again_with_a_new_page_by_itself",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_an_app_restart_during_a_browser_sign_in_loses_nothing",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_browser_sign_in_needs_no_window_or_code_and_is_checked_by_itself",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_cancel_and_time_limit",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_declining_on_googles_page_is_told_and_nothing_is_saved",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_no_browser_is_noticed_and_the_code_sign_in_still_works",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_only_the_providers_sign_in_page_is_ever_opened",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_signing_in_to_the_account_in_use_holds_work_back_until_it_is_done",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_the_page_address_never_reaches_deciplains_files",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_the_page_can_be_opened_again_and_a_code_used_instead",
+   "tests.test_account_sign_in_lifecycle.BrowserSignInTests.test_the_page_opens_in_the_owners_own_session_and_the_cli_keeps_its_private_one",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_a_codex_sign_in_taken_over_by_another_program_is_told_apart_from_a_cancel",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_antigravity_is_unchanged",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_both_sign_in_in_the_browser_with_no_window_and_are_checked_by_themselves",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_claudes_routine_paste_prompt_is_not_a_failure",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_codex_never_starts_while_another_sign_in_waits_on_its_port",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_failures_cancel_time_limit_and_network_restarts",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_nothing_is_made_up_about_the_account",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_only_each_providers_page_is_opened",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_real_failure_texts_are_classified",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_the_account_in_use_holds_work_back_and_switching_stays_the_owners",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_the_code_sign_ins_stay_available",
+   "tests.test_account_sign_in_lifecycle.CodexClaudeBrowserSignInTests.test_two_codex_sign_ins_in_deciplain_never_cancel_each_other",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_a_check_that_cannot_run_is_said_and_repeated_but_never_counted_as_signed_in",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_a_cli_that_saved_the_sign_in_but_stays_open_is_ended",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_a_code_banner_is_not_an_expired_code",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_a_dropped_connection_during_the_code_exchange_starts_the_sign_in_again_by_itself",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_a_first_empty_model_list_is_asked_for_again_and_missing_quota_is_said",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_a_saved_sign_in_is_confirmed_by_itself_once_the_provider_can_be_reached",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_a_window_that_dies_or_never_starts_is_noticed",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_a_window_that_ends_normally_without_a_sign_in_is_not_a_success",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_an_app_restart_during_a_sign_in_loses_nothing",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_codes_links_and_addresses_never_reach_deciplains_files",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_each_failure_is_told_apart_and_explained",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_losing_the_network_after_signing_in_is_not_called_signed_out",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_one_accounts_sign_in_touches_no_other_profile",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_other_failures_are_not_retried",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_signed_in_is_never_shown_before_the_sandbox_check_has_confirmed_it",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_signing_in_to_the_account_in_use_holds_work_back_until_the_window_is_done",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_status_checks_tell_the_resolver_to_try_harder",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_success_is_noticed_checked_and_the_window_closes_without_any_click",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_switching_stays_the_owners_and_only_after_the_check",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_the_keyring_notice_is_expected_and_never_the_reason",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_the_owner_can_cancel_in_deciplain_in_the_window_or_by_closing_it",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_the_owner_can_stop_the_repeated_checks",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_time_limit",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_tries_are_bounded_and_the_reason_stays_after_a_manual_check",
+   "tests.test_account_sign_in_lifecycle.SignInLifecycleTests.test_waiting_for_the_provider_before_another_try_is_bounded_and_can_be_cancelled",
+   "tests.test_connected_accounts.ConnectedAccountsApiTests.test_changes_refused_while_work_is_in_progress",
+   "tests.test_connected_accounts.ConnectedAccountsApiTests.test_codex_and_claude_profiles_sign_in_and_check",
+   "tests.test_connected_accounts.ConnectedAccountsApiTests.test_full_owner_flow_connect_sign_in_check_switch_disconnect",
+   "tests.test_connected_accounts.ConnectedAccountsApiTests.test_switch_refused_to_a_signed_out_account",
+   "tests.test_connected_accounts.ConnectedAccountsApiTests.test_this_computers_sign_in_cannot_be_disconnected_or_signed_in_here"
+  ],
+  "konsole is not installed": [
+   "tests.test_account_sign_in_lifecycle.RealTerminalTests.test_the_real_konsole_closes_by_itself"
+  ],
+  "needs Linux with bubblewrap": [
+   "tests.test_x6_agent_sandbox.AgentSandboxPartsTests.test_linux_keeps_bubblewrap_and_its_fixed_paths"
+  ],
+  "needs python3-gi and dbus-daemon": [
+   "tests.test_desktop_portability.PortalFolderDialogTests.test_cancel_in_the_portal_dialog_returns_nothing",
+   "tests.test_desktop_portability.PortalFolderDialogTests.test_folder_chosen_in_the_portal_dialog_is_returned",
+   "tests.test_desktop_portability.PortalFolderDialogTests.test_no_portal_on_the_bus_is_reported_not_guessed"
+  ],
+  "needs the owner's benchmark archive (not part of the public source tree)": [
+   "tests.test_portability_foundation.OwnerMigrationTests.test_a_fresh_state_folder_is_never_migrated",
+   "tests.test_portability_foundation.OwnerMigrationTests.test_migration_keeps_exactly_the_frozen_routing_and_only_adds_files",
+   "tests.test_portability_foundation.OwnerMigrationTests.test_product_safety_constants_equal_the_frozen_selection",
+   "tests.test_portability_foundation.ProviderBindingTests.test_grants_signed_before_provider_profiles_keep_working_unchanged",
+   "tests.test_portability_foundation.ProviderBindingTests.test_the_same_model_on_another_provider_needs_a_new_authorization"
+  ],
+  "private benchmark tooling (backend.app) is not part of the public copy": [
+   "tests.test_gap2b_orchestrator_api_security.TestGap2BOrchestratorAPISecurity.test_orchestrator_mode_blocks_legacy_benchmark_mutation_endpoints",
+   "tests.test_safety_remediation.TestSafetyRemediation.test_10_unauthorized_api_access_blocked",
+   "tests.test_stage3_local_workstreams.TestStage3LocalWorkstreams.test_f07_preflight_ordering_does_not_burn_ticket_on_blocked_start",
+   "tests.test_targeted_stabilization.TestTargetedStabilization.test_backend_worker_completes_without_exceptions",
+   "tests.test_targeted_stabilization.TestTargetedStabilization.test_resume_benchmark_liability_ceiling_check"
+  ],
+  "private benchmark tooling (backend.service) is not part of the public copy": [
+   "tests.test_portability_foundation.FreshInstallationTests.test_a_new_installation_writes_nothing_into_its_source_folder",
+   "tests.test_stage3_local_workstreams.TestStage3LocalWorkstreams.test_f03_operator_written_pricing_files_rejected_offline",
+   "tests.test_stage3_local_workstreams.TestStage3LocalWorkstreams.test_f12_pending_human_review_and_provisional_ranking_exposed_truthfully",
+   "tests.test_stage3_local_workstreams.TestStage3LocalWorkstreams.test_f12_worker_failed_and_stopped_states_and_truthful_verification_ux",
+   "tests.test_targeted_stabilization.TestTargetedStabilization.test_database_path_precedence_and_isolation"
+  ],
+  "private benchmark tooling (cli) is not part of the public copy": [
+   "tests.test_gate_b_no_retry_safety.TestGateBNoRetrySafety.test_03_sequential_cli_smoke_two_canaries_and_hard_2_post_cap",
+   "tests.test_gate_b_no_retry_safety.TestGateBNoRetrySafety.test_04_sequential_cli_shared_cumulative_budget_and_per_request_cap",
+   "tests.test_gate_b_no_retry_safety.TestGateBNoRetrySafety.test_05_call2_never_attempted_after_call1_failure_unresolved_or_unreconciled",
+   "tests.test_gate_b_no_retry_safety.TestGateBNoRetrySafety.test_06_call2_blocked_on_orphaned_pending_reservation_or_active_ticket",
+   "tests.test_luna_sol_local_workflow.LunaSolLocalWorkflowTests.test_04_legacy_cli_backend_and_api_enforce_owner_freeze_paid_block",
+   "tests.test_post_smoke_stabilization.TestPostSmokeStabilization.test_01_dynamic_timeout_stage2_profile_and_synthetic_timeout_behavior",
+   "tests.test_post_smoke_stabilization.TestPostSmokeStabilization.test_03_execution_ticket_per_request_and_cumulative_ceilings_strictly_separated",
+   "tests.test_responses_api_transport.TestResponsesApiTransport.test_09_single_post_no_retries_no_redirects_and_cli_config_wiring",
+   "tests.test_stage2_streaming_transport.TestStage2StreamingTransport.test_09_single_post_no_retries_no_redirects_single_flight_and_cli_plumbing",
+   "tests.test_stage3_local_workstreams.TestStage3LocalWorkstreams.test_f07_cli_session_binding_and_single_use_ticket_replay_protection",
+   "tests.test_targeted_stabilization.TestTargetedStabilization.test_cli_cache_test_rejects_missing_empty_and_invalid_key_files"
+  ],
+  "private benchmark tooling (client.mock_client) is not part of the public copy": [
+   "tests.test_safety_remediation.TestSafetyRemediation.test_7_ambiguous_504_settles_as_unresolved_liability_no_retry",
+   "tests.test_targeted_stabilization.TestTargetedStabilization.test_cache_experiment_failure_and_unresolved_handling",
+   "tests.test_targeted_stabilization.TestTargetedStabilization.test_cache_experiment_successful_accounting_no_double_counting"
+  ],
+  "private benchmark tooling (evaluator.engine) is not part of the public copy": [
+   "tests.test_stage2_streaming_transport.TestStage2StreamingTransport.test_05_premature_disconnect_after_partial_output_preserves_unresolved"
+  ],
+  "private benchmark tooling (reports.generator) is not part of the public copy": [
+   "tests.test_stage3_local_workstreams.TestStage3LocalWorkstreams.test_f10_empty_real_export_and_mislabeled_mock_isolation"
+  ],
+  "private benchmark tooling (runner.executor) is not part of the public copy": [
+   "tests.test_native_messages_transport.TestNativeRoutingAndMessagesTransport.test_08_failure_isolation_and_wave_scheduling",
+   "tests.test_r3_policy_invariants.TestR3PolicyInvariants.test_01_one_transient_failure_cannot_produce_down_or_unavailable",
+   "tests.test_r3_policy_invariants.TestR3PolicyInvariants.test_02_two_transient_failures_cannot_produce_down_or_unavailable",
+   "tests.test_r3_policy_invariants.TestR3PolicyInvariants.test_03_three_documented_transient_failures_establish_temporary_route_unavailability_only",
+   "tests.test_r3_policy_invariants.TestR3PolicyInvariants.test_05_historical_failures_cannot_satisfy_fresh_attempt_requirements",
+   "tests.test_r3_policy_invariants.TestR3PolicyInvariants.test_07_safety_authorization_endpoint_catalog_and_financial_restrictions_enforced",
+   "tests.test_safety_remediation.TestSafetyRemediation.test_11_mock_workflow_isolation",
+   "tests.test_safety_remediation.TestSafetyRemediation.test_12_f01_mock_to_real_namespace_isolation",
+   "tests.test_stage2_streaming_transport.TestStage2StreamingTransport.test_10_scoring_only_after_complete_valid_output_and_no_kimi_run01_replay"
+  ],
+  "private benchmark tooling (runner.planner) is not part of the public copy": [
+   "tests.test_pre_live_integration.TestPreLiveIntegration.test_cli_plan_single_repetition_summary",
+   "tests.test_pre_live_integration.TestPreLiveIntegration.test_single_repetition_plan_and_execution",
+   "tests.test_responses_api_transport.TestResponsesApiTransport.test_11_two_wave_schedule_and_failure_isolation_policy",
+   "tests.test_safety_remediation.TestSafetyRemediation.test_18_90_run_baseline_and_roster_preservation"
+  ],
+  "private benchmark tooling (storage.exporter) is not part of the public copy": [
+   "tests.test_stage3_local_workstreams.TestStage3LocalWorkstreams.test_f10_real_billed_run_with_mock_like_response_text_preserves_real_billing_and_budget"
+  ],
+  "real Linux mechanisms": [
+   "tests.test_platform_layer.RealLinuxTests.test_boot_time_and_unlock_signal",
+   "tests.test_platform_layer.RealLinuxTests.test_detached_process_leads_its_own_group_and_the_group_can_be_stopped",
+   "tests.test_platform_layer.RealLinuxTests.test_exclusive_lock_blocks_a_second_holder_until_released",
+   "tests.test_platform_layer.RealLinuxTests.test_liveness_rules",
+   "tests.test_platform_layer.RealLinuxTests.test_nofollow_refuses_a_symbolic_link",
+   "tests.test_platform_layer.RealLinuxTests.test_operator_key_check_is_unchanged",
+   "tests.test_platform_layer.RealLinuxTests.test_owner_only_check",
+   "tests.test_platform_layer.RealLinuxTests.test_peer_credentials_identify_this_process",
+   "tests.test_platform_layer.RealLinuxTests.test_platform_is_linux_and_fully_implemented",
+   "tests.test_platform_layer.RealLinuxTests.test_sandbox_and_keyring_backends",
+   "tests.test_platform_layer.RealLinuxTests.test_terminal_choice_is_unchanged"
+  ],
+  "real agy not installed": [
+   "tests.test_intelligent_execution.RealAgySandboxPlumbingTests.test_unsigned_profile_is_reported_not_signed_in_inside_the_sandbox"
+  ],
+  "runs a coding agent, which only bubblewrap on Linux may do; Windows and macOS refuse coding agents (that refusal is checked in tests/test_platform_layer.py)": [
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_a_correction_stopped_midway_hands_over_the_last_checked_proposal",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_a_handoff_waiting_since_the_usage_limit_continues_on_the_new_account",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_a_session_without_a_recorded_account_is_never_resumed",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_another_person_signed_in_to_the_same_profile_is_another_account",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_antigravity_never_resumes_the_earlier_accounts_session",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_claude_code_never_resumes_the_earlier_accounts_session",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_codex_never_resumes_the_earlier_accounts_session",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_completed_tasks_stay_completed_and_are_not_run_again",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_files_the_owner_changed_meanwhile_are_not_overwritten_by_the_carried_proposal",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_switching_away_and_back_without_work_in_between_keeps_the_accounts_own_session",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_the_controller_itself_refuses_a_foreign_session_before_anything_is_launched",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_the_new_session_is_not_told_the_old_session_id",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_the_same_account_still_resumes_its_own_session",
+   "tests.test_account_session_safety.SessionAfterAccountChangeTests.test_the_tool_must_still_be_authorized_on_the_new_account",
+   "tests.test_account_session_safety.SwitchRaceTests.test_a_killed_worker_leaves_no_lock_behind",
+   "tests.test_account_session_safety.SwitchRaceTests.test_a_second_worker_that_is_turned_away_keeps_no_hold_on_the_accounts",
+   "tests.test_account_session_safety.SwitchRaceTests.test_a_worker_waits_for_a_change_under_way_and_then_uses_the_new_account",
+   "tests.test_account_session_safety.SwitchRaceTests.test_an_open_sign_in_window_keeps_work_and_switches_out",
+   "tests.test_account_session_safety.SwitchRaceTests.test_disconnect_keeps_work_out_from_the_sign_out_until_the_profile_is_gone",
+   "tests.test_account_session_safety.SwitchRaceTests.test_many_processes_never_see_the_account_change_under_them",
+   "tests.test_account_session_safety.SwitchRaceTests.test_no_dispatch_while_an_account_is_changing",
+   "tests.test_account_session_safety.SwitchRaceTests.test_no_switch_between_choosing_the_account_and_launching",
+   "tests.test_account_session_safety.SwitchRaceTests.test_no_switch_while_a_dispatched_run_is_working",
+   "tests.test_account_session_safety.SwitchRaceTests.test_worker_startup_and_switch_exclude_each_other",
+   "tests.test_focused_safety_checks_20261210.FocusedGrantLimitAndRevocationHardeningTests.test_06_engine_does_not_dispatch_handoff_or_correction_beyond_explicit_limit",
+   "tests.test_gap1a_real_repo_scoping.Gap1ARealRepoScopingTests.test_03_sol_review_identity_privilege_flags_and_artifact_binding",
+   "tests.test_intelligent_execution.AntigravitySandboxKeyringTests.test_sandbox_names_a_missing_bus_and_mounts_no_bus_or_runtime_dir",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_01_three_executors_route_per_task_and_record_true_provenance",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_02_antigravity_runs_sandboxed_without_owner_credentials_or_api_keys",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_03_unauthorized_recommendation_is_replaced_and_explained",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_04_pinned_model_is_sent_and_reported_or_the_executor_is_skipped",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_05_quota_failure_hands_off_with_a_new_recorded_decision",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_06_out_of_scope_edit_is_rejected_and_nothing_is_promoted",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_07_false_completion_claims_never_complete_a_task",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_08_unverifiable_sign_in_blocks_antigravity_before_any_run",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_09_privacy_limit_pauses_the_task_with_the_reason",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_10_verified_outcomes_become_evidence_for_later_tasks",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_10b_simulated_outcomes_are_never_evidence",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_11_correction_stays_with_the_executor_and_is_bounded",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_12_execution_origin_is_installed_cli_only_for_the_real_path",
+   "tests.test_intelligent_execution.RoutedExecutionTests.test_13_handoff_target_that_changes_nothing_never_completes_and_never_crashes",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_01_codex_and_claude_code_mock_subprocesses_end_to_end_with_luna_sol_and_bubblewrap",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_02_usage_limit_detection_preserves_session_checkpoint_and_never_switches_accounts",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_03_crash_partial_modifications_and_scope_or_git_commit_violations_quarantined",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_04_cancellation_terminates_process_group_and_preserves_checkpoint_and_restart_recovery",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_05_strict_security_boundaries_env_scrubbing_dirty_git_grants_and_model_injection_blocked",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_06_sol_review_correction_with_session_resume_cli_agents_and_freeze_preserved",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_07_os_level_bwrap_blocks_synthetic_canaries_and_one_run_grant_blocks_correction",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_08_review_metadata_regression_forbidden_privilege_flags_and_claude_canary_isolation",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_09_offline_replay_of_preserved_codex_artifact_completes_review_promotion_and_preserves_original",
+   "tests.test_phase3a_external_agent_controller.Phase3AExternalAgentControllerTests.test_10_live_sol_review_prompt_fail_closed_parsing_and_bounded_task_targeting",
+   "tests.test_phase3b_automatic_handoff.Phase3BAutomaticHandoffTests.test_01_codex_to_claude_handoff_on_usage_limit_preserves_partial_edits_and_blocks_session_reuse",
+   "tests.test_phase3b_automatic_handoff.Phase3BAutomaticHandoffTests.test_02_claude_to_codex_handoff_on_rate_limit_event_and_zero_false_positive_on_allowed",
+   "tests.test_phase3b_automatic_handoff.Phase3BAutomaticHandoffTests.test_03_operational_outage_503_subprocess_crash_and_controller_restart_recovery",
+   "tests.test_phase3b_automatic_handoff.Phase3BAutomaticHandoffTests.test_04_block_cross_provider_session_resume_stale_handoffs_conflicting_edits_and_duplicate_claims",
+   "tests.test_phase3b_automatic_handoff.Phase3BAutomaticHandoffTests.test_05_independent_task_continuation_and_safe_boundary_preferred_agent_restoration",
+   "tests.test_phase3b_automatic_handoff.Phase3BAutomaticHandoffTests.test_06_respect_expired_grants_cumulative_caps_unauthorized_backup_both_down_human_gates_and_safe_stop",
+   "tests.test_phase3b_automatic_handoff.Phase3BAutomaticHandoffTests.test_07_operator_cli_handoff_commands_and_freeze_preservation",
+   "tests.test_phase3c_continuous_execution_service.Phase3CContinuousExecutionServiceTests.test_01_trusted_interface_and_schema_extraction_plus_missing_and_contradictory_spec_escalation",
+   "tests.test_phase3c_continuous_execution_service.Phase3CContinuousExecutionServiceTests.test_02_live_auth_error_shadowing_fix_and_pre_correction_grant_cap_distinguishes_scheduled_vs_dispatched",
+   "tests.test_phase3c_continuous_execution_service.Phase3CContinuousExecutionServiceTests.test_03_service_remains_idle_without_valid_authorization_and_wakes_event_driven_on_grant",
+   "tests.test_phase3c_continuous_execution_service.Phase3CContinuousExecutionServiceTests.test_04_single_instance_lock_blocks_duplicate_worker_and_crash_restart_recovers_cleanly",
+   "tests.test_phase3c_continuous_execution_service.Phase3CContinuousExecutionServiceTests.test_05_pause_resume_stop_global_hold_independent_continuation_and_five_minute_human_alert",
+   "tests.test_phase3c_continuous_execution_service.Phase3CContinuousExecutionServiceTests.test_06_service_automatic_handoff_redacted_logs_cli_systemd_and_freeze_manifest",
+   "tests.test_phase4e_prelive_fixes.TestPhase4EPreLiveFixes.test_02_pre_plan_policy_unblocks_service_and_sol_directs_codex_and_claude",
+   "tests.test_project_chat_approval.ChatApprovalTests.test_d07_withdrawing_kills_a_running_coding_agent"
+  ],
+  "the Linux (XDG) state folder; Windows and macOS: tests/test_platform_x2.py": [
+   "tests.test_portability_foundation.PortableTreeTests.test_default_state_folder_keeps_existing_installations_and_uses_xdg_otherwise"
+  ],
+  "the Linux applications-menu entry (.desktop file)": [
+   "tests.test_deciplain_branding.DeciplainBrandingTests.test_desktop_entry_is_named_and_has_an_icon"
+  ],
+  "the private QuotaGuard pilot project is not in this source tree (public copy)": [
+   "tests.test_phase2c_live_local_readiness.Phase2CLiveLocalReadinessTests.test_07_first_live_pilot_project_quotaguard_unsolved_and_contract_verified"
+  ],
+  "the runner takes the console path on Windows only": [
+   "tests.test_x6_sign_in.WindowsRunnerTests.test_a_held_account_lock_means_busy",
+   "tests.test_x6_sign_in.WindowsRunnerTests.test_a_sign_in_ends_with_its_result_and_releases_the_lock",
+   "tests.test_x6_sign_in.WindowsRunnerTests.test_the_browser_sign_in_is_refused_here",
+   "tests.test_x6_sign_in.WindowsRunnerTests.test_while_it_runs_deciplain_sees_it_alive"
+  ],
+  "this source tree carries no private benchmark archive (public copy)": [
+   "tests.test_intelligent_execution.ModelRoutingTests.test_frozen_benchmark_is_read_and_labelled_with_its_harness",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_01_frozen_config_and_manifest_integrity",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_02_tampered_config_and_production_gate_rejected",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_03_conditional_fallback_enablement_requires_r3_and_recovery",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_04_paid_live_dispatch_blocked_in_local_replay",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_05_luna_primary_oneshot_zero_blocker_halts_at_g1",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_06_luna_primary_bounded_self_correction_and_r3_two_failure_retry",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_07_luna_r3_three_failures_failover_to_glm53_flash",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_08_sol_primary_glm54_sandbox_replay_reaches_100vc_and_halts_at_g1",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_09_sol_primary_persistent_blocker_escalates_after_1_correction_turn",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_10_sol_safe_stop_after_3_r3_failures_never_dispatches_disabled_argon",
+   "tests.test_local_system_integration_replay.LocalSystemIntegrationReplayTests.test_11_sol_rule2_safety_refusal_not_retried_and_triggers_safe_stop",
+   "tests.test_luna_sol_local_workflow.LunaSolLocalWorkflowTests.test_05_historical_14_dbs_and_frozen_manifests_remain_untouched",
+   "tests.test_phase4d_sol_principal_luna_bridge.TestPhase4DSolPrincipalLunaBridge.test_13_canonical_freeze_manifest_preserved"
+  ],
+  "this system has a sandbox": [
+   "tests.test_x6_agent_sandbox.AgentSandboxPartsTests.test_the_launcher_refuses_to_run_without_a_sandbox"
+  ]
+ }
+}
