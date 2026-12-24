@@ -58,7 +58,7 @@ class Cli:
         self.folder, self.files, self.jobs = Path(folder), {}, {}
 
     def run(self, *args) -> bytes:
-        p = subprocess.run(["circleci", *args], capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
+        p = subprocess.run(["circleci", *args], capture_output=True, timeout=1500, stdin=subprocess.DEVNULL)
         if p.returncode:
             raise ValueError(f"circleci {args[0]} failed with exit code {p.returncode}")
         return p.stdout

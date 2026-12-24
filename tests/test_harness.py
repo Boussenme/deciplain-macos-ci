@@ -2,7 +2,9 @@
 
     python3 -m unittest discover -s tests
 """
+import base64
 import copy
+import io
 import json
 import os
 import re
@@ -19,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import decide  # noqa: E402
 import evidence as ev  # noqa: E402
+import identity_check  # noqa: E402
 import trust_gate as gate  # noqa: E402
 
 POL = ev.policy()
@@ -350,6 +353,36 @@ class RunTests(Repo):
         self.assertEqual(json.loads((self.tmp / "o/evidence.json").read_text())["verdict"], "FAIL")
 
 
+class IdentityTests(unittest.TestCase):
+    def setUp(self):
+        self.idc = identity_check
+        u, c = "12345678-1234-4234-8234-123456789abc", self.idc.C
+        repo, ref = "github.com/Boussenme/deciplain-macos-ci", "refs/heads/main"
+        self.good = {"iss": f"https://oidc.circleci.com/org/{u}", "aud": ["sigstore"], "exp": 2, "iat": 1,
+                     "sub": f"org/{u}/project/{u}/user/{u}", c + "context-ids": [], c + "ssh-rerun": False,
+                     **{c + k: u for k in ("job-id", "org-id", "pipeline-definition-id", "pipeline-id", "project-id", "workflow-id")},
+                     c + "vcs-origin": repo, c + "vcs-ref": ref}
+
+    def test_only_ids_and_this_repository_are_accepted(self):
+        self.assertEqual(self.idc.problems(self.good), [])
+        for k, v in (("sub", "org/x/user/person@example.org"), ("email", "person@example.org"), ("aud", "other"),
+                     (self.idc.C + "vcs-origin", "github.com/else/repo"), (self.idc.C + "ssh-rerun", True),
+                     (self.idc.C + "project-id", "Some Name")):
+            bad = self.idc.problems({**self.good, k: v})
+            self.assertTrue(bad, k)
+            self.assertNotIn("person", " ".join(bad))
+        self.assertTrue(self.idc.problems({k: v for k, v in self.good.items() if not k.endswith("pipeline-definition-id")}))
+
+    def test_an_unexpected_value_and_the_token_are_never_printed(self):
+        body = base64.urlsafe_b64encode(json.dumps({**self.good, "email": "person@example.org"}).encode()).decode().rstrip("=")
+        done = subprocess.CompletedProcess([], 0, stdout=f"head.{body}.signature", stderr="")
+        with mock.patch.object(self.idc.subprocess, "run", return_value=done), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as shown:
+            self.assertEqual(self.idc.main(), 1)
+        for secret in ("person", body, "signature"):
+            self.assertNotIn(secret, shown.getvalue())
+
+
 class GateTests(Repo):
     def setUp(self):
         super().setUp()
@@ -516,7 +549,9 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_nothing_starts_by_itself_except_the_schedule(self):
         self.assertEqual(re.findall(r"^    when: (.*)$", self.setup, re.M),
-                         ['pipeline.parameters.run_macos == true or pipeline.event.name == "schedule"'])
+                         ['pipeline.parameters.check_identity == true and pipeline.event.name != "schedule"',
+                          'pipeline.parameters.run_macos == true or pipeline.event.name == "schedule"'])
+        self.assertIsNone(re.search(r"(?m)^ {4}default: true$", self.setup))
         self.assertRegex(self.setup, r"run_macos:\n    description: .*\n    type: boolean\n    default: false\n")
         self.assertIn('when: pipeline.parameters.target_sha != ""', self.mac)
         self.assertNotIn("m4pro", self.setup)

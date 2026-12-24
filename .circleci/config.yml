@@ -21,6 +21,10 @@ parameters:
     type: enum
     enum: [full, mandatory]
     default: full
+  check_identity:
+    description: "Only show, on Linux, what CircleCI's identity token says about this project; signs nothing"
+    type: boolean
+    default: false
 
 jobs:
   decide:
@@ -39,8 +43,21 @@ jobs:
       - run:
           name: Is a macOS run needed?
           command: python3 -I scripts/decide.py
+  identity:
+    docker:
+      - image: cimg/python:3.13
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: What would a Sigstore signature make public?
+          command: python3 -I scripts/identity_check.py
 
 workflows:
+  identity:
+    when: pipeline.parameters.check_identity == true and pipeline.event.name != "schedule"
+    jobs:
+      - identity
   decide:
     when: pipeline.parameters.run_macos == true or pipeline.event.name == "schedule"
     jobs:

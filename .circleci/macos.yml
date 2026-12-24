@@ -7,6 +7,7 @@ parameters:
   run_macos: {type: boolean, default: false}
   commit: {type: string, default: ""}
   suite: {type: enum, enum: [full, mandatory], default: full}
+  check_identity: {type: boolean, default: false}
   # set by scripts/decide.py
   target_sha: {type: string, default: ""}
   on_main: {type: boolean, default: false}
