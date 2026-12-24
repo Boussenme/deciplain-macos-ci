@@ -8,5 +8,5 @@ cp -R "$MNT/Deciplain.app" "$WORK/app/"
 APP=$WORK/app/Deciplain.app
 codesign --verify --deep --strict "$APP"
 test "$(lipo -archs "$APP/Contents/Resources/python/bin/python3")" = arm64
-"$WORK/venv/bin/python" -B packaging/common/smoke_test.py --python "$APP/Contents/Resources/python/bin/python3" \
+"$WORK/runtime/python/bin/python3" -B packaging/common/smoke_test.py --python "$APP/Contents/Resources/python/bin/python3" \
 	--app "$APP/Contents/Resources/app" --launcher "$APP/Contents/MacOS/Deciplain" --report "$OUT/app_smoke.json"

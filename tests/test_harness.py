@@ -275,6 +275,11 @@ class JudgeTests(Repo):
             block = text[:text.index(f"evidence.py run {step}\n")].rsplit("- run:", 1)[1]
             self.assertNotIn("when:", block)
 
+    def test_the_checks_use_one_python_folder_only(self):
+        for f in (ROOT / "scripts/steps").glob("*.sh"):  # see dependencies.sh: a venv is a second folder in the sandbox rules
+            code = "\n".join(x for x in f.read_text().splitlines() if not x.startswith("#"))
+            self.assertNotIn("venv", code, f.name)
+
     def test_unknown_extra_step_fails(self):
         self.state["steps"]["mystery"] = {"status": "PASS"}
         self.assertTrue(self.judge())
