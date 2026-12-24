@@ -177,8 +177,10 @@ def check(args, pol: dict, get=fetch) -> dict:
         for step in pol["required_steps"]:
             need(((e.get("steps") or {}).get(step) or {}).get("status") == "PASS", f"step without a pass: {step}")
         for name, required in (("macos_mechanisms", "required_mechanisms"), ("app_smoke", "required_app_smoke"),
+                               ("app_sandbox", "required_app_sandbox"),
                                ("update", "required_update")):
             bad.extend(ev.report_problems(out / f"{name}.json", pol[required]))
+        bad.extend(ev.suite_problems(out / "security", pol, "mandatory"))
         bad.extend(ev.suite_problems(out / "suite", pol, "mandatory"))  # judged again; the run compared the module count
         dmg = f"Deciplain-{e.get('version')}-macos-arm64-experimental.dmg"
         packages = e.get("packages") or []

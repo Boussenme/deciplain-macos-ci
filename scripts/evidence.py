@@ -29,7 +29,7 @@ TREE = WORK / "deciplain"
 STATE = WORK / "state.json"
 SHA = re.compile(r"[0-9a-f]{40}")
 LIMITS = {"dependencies": 420, "interface": 300, "mechanisms": 240, "suite": 720, "package": 420, "app_smoke": 420,
-          "update": 420}  # seconds; a hanging step must not eat the free credits
+          "app_sandbox": 180, "security": 420, "update": 420}  # seconds; a hanging step must not eat the free credits
 PRIVATE_ENV = re.compile(r"TOKEN|SECRET|PASSWORD|CONTINUATION|CREDENTIAL|_KEY$", re.I)
 
 
@@ -154,7 +154,8 @@ def run(step: str) -> int:
         return 1
     pol = policy()
     modules = " ".join(pol["mandatory_modules"]) if os.environ.get("SUITE") == "mandatory" else ""
-    env = child_env(TREE=str(TREE), WORK=str(WORK), OUT=str(OUT), SUITE_MODULES=modules)
+    env = child_env(TREE=str(TREE), WORK=str(WORK), OUT=str(OUT), SUITE_MODULES=modules,
+                    SECURITY_MODULES=" ".join(pol["mandatory_modules"]))
     if step in state["steps"]:  # a second try must not replace the first result
         state["steps"][step] = {"status": "FAIL", "problems": ["the step was started twice"]}
         save(state)
@@ -243,6 +244,10 @@ def step_problems(step: str, pol: dict, out: Path, suite: str) -> list:
         return report_problems(out / "macos_mechanisms.json", pol["required_mechanisms"])
     if step == "app_smoke":
         return report_problems(out / "app_smoke.json", pol["required_app_smoke"])
+    if step == "app_sandbox":
+        return report_problems(out / "app_sandbox.json", pol["required_app_sandbox"])
+    if step == "security":
+        return suite_problems(out / "security", pol, "mandatory")
     if step == "update":
         return report_problems(out / "update.json", pol["required_update"])
     if step == "suite":

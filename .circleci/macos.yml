@@ -41,17 +41,25 @@ jobs:
           name: Keychain, local socket, process, lock and Seatbelt mechanisms
           command: python3 -I scripts/evidence.py run mechanisms
       - run:
-          name: Test suite  # not started when a mechanism above failed: hundreds of tests need them, at 200 credits a minute
-          no_output_timeout: 15m  # longer than evidence.py's own limit, so that a stop is recorded by it
-          command: python3 -I scripts/evidence.py run suite
-      - run:
           name: Build Deciplain.app and the disk image
-          when: always  # does not depend on the tests; the last step fails the job if anything failed or did not run
+          when: always  # does not depend on the check above; the last step fails the job if anything failed or did not run
           command: python3 -I scripts/evidence.py run package
       - run:
           name: Start, check and stop the app from the disk image
           when: always
           command: python3 -I scripts/evidence.py run app_smoke
+      - run:
+          name: Both sandboxes with the app's own Python
+          when: always
+          command: python3 -I scripts/evidence.py run app_sandbox
+      # From here on nothing starts when a check above failed: the tests need them, at 200 credits a minute.
+      - run:
+          name: Mandatory security and platform tests
+          command: python3 -I scripts/evidence.py run security
+      - run:
+          name: Full test suite
+          no_output_timeout: 15m  # longer than evidence.py's own limit, so that a stop is recorded by it
+          command: python3 -I scripts/evidence.py run suite
       - run:
           name: Update test (a newer copy replaces the app while it runs)
           when: always

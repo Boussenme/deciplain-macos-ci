@@ -36,11 +36,13 @@ def good_output(out: Path, version="1.2.3"):
     (out / "macos_mechanisms.json").write_text(report(POL["required_mechanisms"] + ["desktop_tools_present"],
                                                       desktop_tools_present="INFO"))
     (out / "app_smoke.json").write_text(report(POL["required_app_smoke"]))
+    (out / "app_sandbox.json").write_text(report(POL["required_app_sandbox"] + ["earlier_setting"], earlier_setting="INFO"))
     (out / "update.json").write_text(report(POL["required_update"]))
     rows = [{"id": f"{m}.C.t", "module": m, "status": "pass"} for m in POL["mandatory_modules"]]
     why, tests = next(iter(POL["reviewed_skips"].items()))
     rows.append({"id": tests[0], "module": ".".join(tests[0].split(".")[:2]), "status": "skip", "message": why})
     write_rows(out, rows)
+    write_rows(out, rows[:len(POL["mandatory_modules"])], folder="security")
     (out / f"Deciplain-{version}-macos-arm64-experimental.dmg").write_bytes(b"disk image")
     return rows
 
@@ -49,10 +51,11 @@ def count(rows):
     return {s: sum(r["status"] == s for r in rows) for s in {r["status"] for r in rows} | {"fail"}}
 
 
-def write_rows(out, rows, done=None):
+def write_rows(out, rows, done=None, folder="suite"):
+    (out / folder).mkdir(parents=True, exist_ok=True)
     mods = {r["module"] for r in rows}
-    (out / "suite/results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    (out / "suite/summary.json").write_text(json.dumps({"modules_done": len(mods) if done is None else done,
+    (out / folder / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (out / folder / "summary.json").write_text(json.dumps({"modules_done": len(mods) if done is None else done,
                                                         "modules_total": len(mods), "counts": count(rows)}))
 
 
@@ -211,7 +214,7 @@ class JudgeTests(Repo):
 
     def test_a_result_given_twice_fails_in_either_order(self):
         for first, second in (("FAIL", "PASS"), ("PASS", "FAIL"), ("PASS", "PASS"), ("SKIP", "PASS")):
-            for name in ("macos_mechanisms", "app_smoke", "update"):
+            for name in ("macos_mechanisms", "app_smoke", "app_sandbox", "update"):
                 required = POL[{"macos_mechanisms": "required_mechanisms"}.get(name, f"required_{name}")]
                 rows = json.loads(report(required))["results"]
                 rows[0]["status"] = first
@@ -252,6 +255,25 @@ class JudgeTests(Repo):
         self.assertTrue(any("contradict" in x for x in self.judge()))
         write_rows(self.out, [{**first, "module": "tests.test_else"}] + self.rows[1:])
         self.assertTrue(any("another module" in x for x in self.judge()))
+
+    def test_the_app_sandbox_and_the_security_tests_must_pass_on_their_own(self):
+        for name in POL["required_app_sandbox"]:
+            (self.out / "app_sandbox.json").write_text(report(POL["required_app_sandbox"], **{name: "FAIL"}))
+            self.assertTrue(any(x.startswith("app_sandbox: ") for x in self.judge()), name)
+        (self.out / "app_sandbox.json").write_text(report(POL["required_app_sandbox"]))
+        self.assertEqual(self.judge(), [])
+        rows = self.rows[:len(POL["mandatory_modules"])]
+        for changed in ([{**rows[0], "status": "fail"}] + rows[1:], rows[1:]):
+            write_rows(self.out, changed, folder="security")
+            self.assertTrue(any(x.startswith("security: ") for x in self.judge()))
+
+    def test_security_checks_come_before_the_full_suite(self):
+        text = (ROOT / ".circleci/macos.yml").read_text()
+        order = [text.index(f"evidence.py run {s}\n") for s in POL["required_steps"]]
+        self.assertEqual(order, sorted(order))
+        for step in ("security", "suite"):  # neither may start after a failed check
+            block = text[:text.index(f"evidence.py run {step}\n")].rsplit("- run:", 1)[1]
+            self.assertNotIn("when:", block)
 
     def test_unknown_extra_step_fails(self):
         self.state["steps"]["mystery"] = {"status": "PASS"}

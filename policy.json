@@ -26,9 +26,11 @@
   "dependencies",
   "interface",
   "mechanisms",
-  "suite",
   "package",
   "app_smoke",
+  "app_sandbox",
+  "security",
+  "suite",
   "update"
  ],
  "required_mechanisms": [
@@ -49,6 +51,12 @@
   "server_stop",
   "status_stopped",
   "package_launcher_doctor"
+ ],
+ "required_app_sandbox": [
+  "runs_inside_the_app",
+  "language_adds_no_variable",
+  "model_code_isolated",
+  "coding_agents_isolated"
  ],
  "required_update": [
   "old_copy_starts",

@@ -35,11 +35,12 @@ One job on `m4pro.medium`, macOS 15:
 2. builds the interface, and downloads the exact Python that Deciplain's app ships (checked against its SHA-256). The
    machine's own Python loads libraries from Homebrew's folder, which Deciplain's sandbox correctly refuses to read;
 3. checks the Keychain round trip, local socket identity, process and lock behaviour, and both Seatbelt sandboxes with
-   Deciplain's own `macos_smoke.py`. If one fails, the test suite is not started and the run fails;
-4. runs the full test suite, including connected accounts, sign-in, pairing and API security;
-5. builds the app and disk image with Deciplain's own `build_app.sh`, starts, checks and stops the app, and replaces it
-   while it runs;
-6. writes `evidence.json` and `SHA256SUMS`.
+   Deciplain's own `macos_smoke.py`;
+4. builds the app and disk image with Deciplain's own `build_app.sh`, starts, checks and stops the app, and checks both
+   sandboxes again with the Python inside the app;
+5. runs the mandatory security and platform tests (connected accounts, sign-in, pairing, API security, sandboxes);
+6. runs the full test suite. Steps 5 and 6 start only if everything before them passed;
+7. replaces the app while it runs, and writes `evidence.json` and `SHA256SUMS`.
 
 The job fails if anything is missing, skipped, stopped, failed, reported twice or contradictory. Some tests do not apply to macOS or to the public
 source. Each is listed with its reason in `policy.json` (`reviewed_skips`); a skip that is not listed fails the run.
