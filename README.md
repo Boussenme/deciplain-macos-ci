@@ -63,6 +63,21 @@ every checksum correct. It publishes nothing.
   `release.yml` attests every disk image it publishes, so today the official one must still come from GitHub Actions.
 - CircleCI keeps artifacts for at most 30 days. Save the gate's folder with the release records.
 
+## Prepared, not in use: a signed hand-over to GitHub
+
+Meant for one case only: GitHub never gave its Apple Silicon job a machine, and everything else passed there.
+
+1. A run with `sign` = `true` adds a separate Linux job. It judges the evidence again and signs `SHA256SUMS` with
+   CircleCI's short-lived identity through Sigstore. No key is stored. **Every signature stays in a public log for ever**,
+   with ids and this repository's address.
+2. `trust_gate.py --signed` checks the run as above, fetches the signature and checks that the signing job made it.
+3. `check_handover.py` runs on a GitHub machine without any right to publish. It trusts nobody who hands files over: the
+   signature must cover every file, the evidence is judged again against the release's own source, and GitHub's own job
+   list must show that its Apple Silicon job was cancelled without ever getting a machine. It stays "cancelled".
+
+Known limits: Sigstore's certificate for CircleCI does not name the commit of this repository. Only step 2 can check it,
+because it asks CircleCI. The signature shows where a file comes from, not that it is free of faults.
+
 ## Cost
 
 Free plan, no payment card. A macOS minute costs 200 credits, and the plan gives 30,000 credits a month, so at most

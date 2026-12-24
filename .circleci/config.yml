@@ -25,6 +25,10 @@ parameters:
     description: "Only show, on Linux, what CircleCI's identity token says about this project; signs nothing"
     type: boolean
     default: false
+  sign:
+    description: "After a full pass, sign the checksums in Sigstore's public, permanent log"
+    type: boolean
+    default: false
 
 jobs:
   decide:

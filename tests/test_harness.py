@@ -405,6 +405,7 @@ class GateTests(Repo):
         self.detail = {"executor": {"resource_class": "m4pro-medium"}, "queued_at": "2026-12-23T10:00:00Z",
                        "started_at": "2026-12-23T10:00:05.5Z", "stopped_at": "2026-12-23T10:08:05.5Z"}
         self.workflows = [self.wf]
+        self.pipelines, self.more = [{"id": PIPE, "number": 5}], {}
         self.drop, self.swap, self.runs = set(), {}, 0
 
     def seal(self):
@@ -417,20 +418,23 @@ class GateTests(Repo):
         table = {f"{a}/workflow/{WF}": self.wf, f"{a}/pipeline/{PIPE}/values": self.values,
                  f"{a}/workflow/{WF}/job": {"items": self.jobs, "next_page_token": None},
                  f"{a}/pipeline/{PIPE}/workflow": {"items": self.workflows, "next_page_token": None},
+                 f"{a}/project/{SLUG}/pipeline": {"items": self.pipelines, "next_page_token": None},
                  f"{a}/project/{SLUG}/job/7": self.detail,
                  f"{a}/project/{SLUG}/7/artifacts": {"next_page_token": None, "items": [
                      {"path": p.relative_to(self.src).as_posix(), "url": f"https://x.circle-artifacts.com/{p.relative_to(self.src)}"}
                      for p in sorted(self.src.rglob("*")) if p.is_file() and p.name not in self.drop]}}
+        table.update(self.more)
         if url in table:
             return json.dumps(table[url]).encode()
         name = url.removeprefix("https://x.circle-artifacts.com/")
         return self.swap.get(name) or (self.src / name).read_bytes()
 
-    def verdict(self, commit=COMMIT, harness=HARNESS, seal=True):
+    def verdict(self, commit=COMMIT, harness=HARNESS, seal=True, signed=False):
         if seal:
             self.seal()
         self.runs += 1
-        args = types.SimpleNamespace(project=SLUG, workflow=WF, commit=commit, harness=harness, out=str(self.tmp / f"dl{self.runs}"))
+        args = types.SimpleNamespace(project=SLUG, workflow=WF, commit=commit, harness=harness, signed=signed,
+                                     out=str(self.tmp / f"dl{self.runs}"))
         return gate.check(args, POL, self.get)
 
     def test_a_complete_run_for_the_commit_passes_as_circleci_evidence(self):
@@ -460,6 +464,38 @@ class GateTests(Repo):
             self.assertFalse(self.verdict()["passed"], status)
         self.workflows = []
         self.assertFalse(self.verdict()["passed"])
+
+    def test_a_contradicting_run_in_another_pipeline_fails(self):
+        self.pipelines.append({"id": "p2", "number": 6})
+        values = {"pipeline.parameters.target_sha": COMMIT, "pipeline.config.sha": HARNESS}
+        def other(status, **change):
+            self.more = {f"{gate.API}/pipeline/p2/values": {**values, **change},
+                         f"{gate.API}/pipeline/p2/workflow": {"items": [{"name": "macos-arm64", "status": status}]}}
+            return self.verdict()["passed"]
+        for status in ("failed", "canceled", "running", "error"):
+            self.assertFalse(other(status), status)
+        self.assertTrue(other("success"))
+        # another commit, or a run judged by an earlier configuration, says nothing about this one
+        self.assertTrue(other("failed", **{"pipeline.parameters.target_sha": "c" * 40}))
+        self.assertTrue(other("failed", **{"pipeline.config.sha": "c" * 40}))
+
+    def test_the_signature_must_come_from_the_signing_job(self):
+        sign_id = "44444444-4444-4444-8444-444444444444"
+        job = {"id": sign_id, "name": "sign", "status": "success", "job_number": 8}
+        url = "https://x.circle-artifacts.com/sig"
+        listing = f"{gate.API}/project/{SLUG}/8/artifacts"
+        def signed_by(job_id):
+            self.more = {listing: {"items": [{"path": gate.SIGNATURE, "url": url}]}, url: {"by": job_id}}
+            with mock.patch.object(gate, "signer_job", lambda data: json.loads(data)["by"]):
+                return self.verdict(signed=True)
+        self.assertFalse(signed_by(sign_id)["passed"])  # no signing job at all
+        self.jobs.append(job)
+        r = signed_by(sign_id)
+        self.assertEqual(r["problems"], [])
+        self.assertTrue((self.tmp / f"dl{self.runs}" / gate.SIGNATURE).is_file())
+        self.assertFalse(signed_by(self.wf["id"])["passed"])  # signed on another machine, such as the macOS one
+        job["status"] = "failed"
+        self.assertFalse(signed_by(sign_id)["passed"])
 
     def test_a_file_listed_twice_in_the_checksums_fails(self):
         self.seal()
@@ -524,7 +560,7 @@ class GateTests(Repo):
                 damage(Path(args[4]) / "nested")
                 return b""
 
-        args = types.SimpleNamespace(project=SLUG, workflow=WF, commit=COMMIT, harness=HARNESS, out=str(self.tmp / "cli"))
+        args = types.SimpleNamespace(project=SLUG, workflow=WF, commit=COMMIT, harness=HARNESS, signed=False, out=str(self.tmp / "cli"))
         return gate.check(args, POL, FakeCli(str(self.tmp / "work")))
 
     def test_reading_through_the_signed_in_cli(self):
@@ -556,8 +592,21 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIn('when: pipeline.parameters.target_sha != ""', self.mac)
         self.assertNotIn("m4pro", self.setup)
 
+    def test_signing_is_a_separate_job_that_only_a_person_can_ask_for(self):
+        self.assertRegex(self.setup, r"  sign:\n    description: .*\n    type: boolean\n    default: false\n")
+        self.assertIn("sign: {type: boolean, default: false}", self.mac)
+        self.assertRegex(self.mac, r"- sign:\n {10}requires: \[macos-arm64\]\n {10}filters: pipeline\.parameters\.sign == true\n")
+        mac_job = self.mac[self.mac.index("  macos-arm64:\n    macos:"):self.mac.index("  sign:\n    docker:")]
+        self.assertNotIn("oidc", mac_job)
+        self.assertNotIn("sign.py", mac_job)
+
+    def test_the_github_job_has_no_right_to_write(self):
+        text = (ROOT / ".github/workflows/tests.yml").read_text()
+        self.assertEqual(re.findall(r"(?m)^ *permissions:\n((?: +[\w-]+: \w+\n)+)", text), ["  contents: read\n"])
+        self.assertNotRegex(text, r"secrets\.|id-token|: write")
+
     def test_smallest_macos_machine_and_no_secret_or_third_party_code(self):
-        self.assertEqual(re.findall(r"resource_class: (\S+)", self.mac), ["m4pro.medium"])
+        self.assertEqual(re.findall(r"resource_class: (\S+)", self.mac), ["m4pro.medium", "small"])
         for text in (self.setup, self.mac):
             self.assertNotRegex(text, r"(?m)^orbs:|context:|\bsecrets?\.")
 

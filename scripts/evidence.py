@@ -266,6 +266,59 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def checksum_problems(out: Path, files: dict) -> list:
+    """files: name -> SHA-256 of everything received except SHA256SUMS itself. The list must name exactly these."""
+    bad, sums = [], {}
+    for line in (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, _, name = line.partition("  ")
+        if name in sums:
+            bad.append(f"a file is listed twice in the checksums: {name}")
+        sums[name] = digest
+    return bad + ([] if sums == files else ["the files do not match the checksums"])
+
+
+def release_problems(out: Path, files: dict, pol: dict, commit: str, harness: str, tree: Path | None = None) -> list:
+    """Judges received evidence again, from its files. The verdict written inside it is never enough. With the source
+    tree at hand, the version and the number of test modules are compared with it too."""
+    bad = []
+
+    def need(ok, text):
+        if not ok:
+            bad.append(text)
+
+    e = strict_json((out / "evidence.json").read_text(encoding="utf-8"))
+    need(e.get("schema") == "deciplain.external-ci/1" and e.get("provider") == "CircleCI", "unknown kind of evidence")
+    need(e.get("evidence_level") == "ci", "the evidence level is wrong")
+    need(e.get("verdict") == "PASS" and not e.get("problems"), "the run's own verdict is not PASS")
+    need(SHA.fullmatch(commit) and e.get("commit") == commit, "the evidence is for another commit")
+    need(same_repo(e.get("repository"), pol["canonical_repository"]), "the evidence is for another repository")
+    need(SHA.fullmatch(harness) and (e.get("harness") or {}).get("commit") == harness,
+         "the evidence names another check configuration")
+    need(e.get("suite") == "full", "only the full test suite counts for a release")
+    bad.extend(machine_problems(e.get("machine") or {}))
+    need(set(e.get("steps") or {}) == set(pol["required_steps"]), "the recorded steps are not exactly the required ones")
+    for step in pol["required_steps"]:
+        need(((e.get("steps") or {}).get(step) or {}).get("status") == "PASS", f"step without a pass: {step}")
+    for name, required in (("macos_mechanisms", "required_mechanisms"), ("app_smoke", "required_app_smoke"),
+                           ("app_sandbox", "required_app_sandbox"), ("update", "required_update")):
+        bad.extend(report_problems(out / f"{name}.json", pol[required]))
+    bad.extend(suite_problems(out / "security", pol, "mandatory"))
+    # Without the source tree the module count cannot be compared here; the run itself compared it.
+    bad.extend(suite_problems(out / "suite", pol, "full" if tree else "mandatory", tree))
+    if tree:
+        need((tree / "VERSION").read_text(encoding="utf-8").strip() == e.get("version"), "the evidence is for another version")
+    dmg = f"Deciplain-{e.get('version')}-macos-arm64-experimental.dmg"
+    packages = e.get("packages") or []
+    need([p.get("name") for p in packages] == [dmg] and files.get(dmg) == packages[0].get("sha256"),
+         "the disk image is missing or differs from the evidence")
+    return bad
+
+
+def same_repo(url: str, wanted: str) -> bool:
+    norm = lambda x: re.sub(r"^(?:https://github\.com/|git@github\.com:)", "", x or "").removesuffix(".git").lower()  # noqa: E731
+    return norm(url) == norm(wanted)
+
+
 def verdict(state: dict, pol: dict, out: Path, suite: str) -> list:
     if not state:
         return ["the run never began"]

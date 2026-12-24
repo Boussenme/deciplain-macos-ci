@@ -11,6 +11,7 @@ fails. The result says CircleCI. It must never be presented as GitHub build prov
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime
 import json
 import math
@@ -24,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence as ev  # noqa: E402  (the same judging code as in the run)
+from check_handover import SIGNATURE, certificate_fields  # noqa: E402
 
 API = "https://circleci.com/api/v2"
 ARTIFACT_HOST = re.compile(r"(?:[A-Za-z0-9-]+\.)*(?:circle-artifacts\.com|circleci\.com)")
@@ -100,9 +102,39 @@ def seconds(a, b):
     return round((f(b) - f(a)).total_seconds(), 1) if a and b else None
 
 
-def same_repo(url: str, wanted: str) -> bool:
-    norm = lambda x: re.sub(r"^(?:https://github\.com/|git@github\.com:)", "", x or "").removesuffix(".git").lower()  # noqa: E731
-    return norm(url) == norm(wanted)
+def signer_job(bundle: bytes) -> str:
+    """The id of the CircleCI job that signed, as Sigstore wrote it into the certificate. Whether the signature is valid
+    is not judged here but by check_handover.py."""
+    cert = ev.strict_json(bundle)["verificationMaterial"]["certificate"]["rawBytes"]
+    return certificate_fields(base64.b64decode(cert, validate=True)).get(21, "").rpartition("/job/")[2]
+
+
+def signature(get, project: str, jobs: list, out: Path) -> list:
+    """Fetches the signature and asks CircleCI which job made it. The tested code ran on the macOS machine, and that
+    machine might be able to get the same identity; so only the separate signing job's signature counts."""
+    signing = [j for j in jobs if j.get("name") == "sign"]
+    if len(signing) != 1 or signing[0].get("status") != "success":
+        return ["there is no single successful signing job"]
+    found = pages(get, f"{API}/project/{project}/{signing[0]['job_number']}/artifacts")
+    if [a["path"] for a in found] != [SIGNATURE]:
+        return ["the signing job did not store exactly one signature"]
+    data = get(found[0]["url"])
+    (out / SIGNATURE).write_bytes(data)
+    return [] if signer_job(data) == signing[0]["id"] else ["the signature was not made by the signing job"]
+
+
+def contradicting(get, project: str, this: str, commit: str, harness: str) -> list:
+    """Other pipelines that checked the same commit with the same configuration and did not succeed. A pass after a
+    failure without any change is not a pass that a release may use; a person has to look."""
+    found = []
+    for p in pages(get, f"{API}/project/{project}/pipeline"):
+        if p["id"] == this:
+            continue
+        v = ev.strict_json(get(f"{API}/pipeline/{p['id']}/values"))
+        if v.get("pipeline.parameters.target_sha") == commit and v.get("pipeline.config.sha") == harness:
+            runs = [w for w in pages(get, f"{API}/pipeline/{p['id']}/workflow") if w.get("name") == "macos-arm64"]
+            found += [str(p.get("number"))] * any(w.get("status") != "success" for w in runs)
+    return found
 
 
 def check(args, pol: dict, get=fetch) -> dict:
@@ -122,12 +154,13 @@ def check(args, pol: dict, get=fetch) -> dict:
     need(wf.get("status") == "success", f"the workflow status is {wf.get('status')}")
     values = ev.strict_json(get(f"{API}/pipeline/{wf.get('pipeline_id')}/values"))
     need(values.get("pipeline.id") == wf.get("pipeline_id"), "CircleCI answered for another pipeline")
-    need(same_repo(values.get("pipeline.config.repository.url"), pol["harness_repository"])
-         and same_repo(values.get("pipeline.git.repo_url"), pol["harness_repository"]),
+    need(ev.same_repo(values.get("pipeline.config.repository.url"), pol["harness_repository"])
+         and ev.same_repo(values.get("pipeline.git.repo_url"), pol["harness_repository"]),
          "the check configuration did not come from the expected repository")
     need(values.get("pipeline.config.sha") == args.harness and values.get("pipeline.git.revision") == args.harness,
          "the check configuration is not the reviewed commit")
-    jobs = [j for j in pages(get, f"{API}/workflow/{args.workflow}/job") if j.get("name") == "macos-arm64"]
+    listed = pages(get, f"{API}/workflow/{args.workflow}/job")
+    jobs = [j for j in listed if j.get("name") == "macos-arm64"]
     if not need(len(jobs) == 1, f"{len(jobs)} macOS jobs instead of one"):
         return {"passed": False, "problems": bad}
     job = jobs[0]
@@ -139,6 +172,8 @@ def check(args, pol: dict, get=fetch) -> dict:
     others = [w for w in pages(get, f"{API}/pipeline/{wf.get('pipeline_id')}/workflow") if w.get("name") == "macos-arm64"]
     need(args.workflow in [w.get("id") for w in others], "the pipeline does not list this workflow")
     need(all(w.get("status") == "success" for w in others), "another macOS run of this pipeline did not succeed")
+    for other in contradicting(get, args.project, wf.get("pipeline_id"), args.commit, args.harness):
+        bad.append(f"another run of this commit with this configuration did not succeed: pipeline {other}")
     detail = ev.strict_json(get(f"{API}/project/{args.project}/job/{number}"))
     klass = (detail.get("executor") or {}).get("resource_class") or ""
     need(re.match(r"m\d+pro[.-]", klass), f"the machine class is {klass or 'unknown'}")
@@ -154,38 +189,14 @@ def check(args, pol: dict, get=fetch) -> dict:
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(get(a["url"]))
         files[path] = ev.sha256(dst)
-    sums = {}
     if need("SHA256SUMS" in files and "evidence.json" in files, "the evidence or the checksums are missing"):
-        for line in (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
-            digest, _, name = line.partition("  ")
-            need(name not in sums, f"a file is listed twice in the checksums: {name}")
-            sums[name] = digest
-        need(sums == {k: v for k, v in files.items() if k != "SHA256SUMS"}, "the files do not match the checksums")
-        e = ev.strict_json((out / "evidence.json").read_text(encoding="utf-8"))
-        need(e.get("schema") == "deciplain.external-ci/1" and e.get("provider") == "CircleCI", "unknown kind of evidence")
-        need(e.get("evidence_level") == "ci", "the evidence level is wrong")
-        need(e.get("verdict") == "PASS" and not e.get("problems"), "the run's own verdict is not PASS")
-        need(e.get("commit") == args.commit, "the evidence is for another commit")
-        need(same_repo(e.get("repository"), pol["canonical_repository"]), "the evidence is for another repository")
-        need((e.get("harness") or {}).get("commit") == args.harness, "the evidence names another check configuration")
-        ids = e.get("circleci") or {}
+        bad.extend(ev.checksum_problems(out, {k: v for k, v in files.items() if k != "SHA256SUMS"}))
+        bad.extend(ev.release_problems(out, files, pol, args.commit, args.harness))
+        ids = ev.strict_json((out / "evidence.json").read_text(encoding="utf-8")).get("circleci") or {}
         need(ids.get("workflow_id") == args.workflow and ids.get("pipeline_id") == wf.get("pipeline_id")
              and str(ids.get("job_number")) == str(number), "the evidence belongs to another run")
-        need(e.get("suite") == "full", "only the full test suite counts for a release")
-        bad.extend(ev.machine_problems(e.get("machine") or {}))
-        need(set(e.get("steps") or {}) == set(pol["required_steps"]), "the recorded steps are not exactly the required ones")
-        for step in pol["required_steps"]:
-            need(((e.get("steps") or {}).get(step) or {}).get("status") == "PASS", f"step without a pass: {step}")
-        for name, required in (("macos_mechanisms", "required_mechanisms"), ("app_smoke", "required_app_smoke"),
-                               ("app_sandbox", "required_app_sandbox"),
-                               ("update", "required_update")):
-            bad.extend(ev.report_problems(out / f"{name}.json", pol[required]))
-        bad.extend(ev.suite_problems(out / "security", pol, "mandatory"))
-        bad.extend(ev.suite_problems(out / "suite", pol, "mandatory"))  # judged again; the run compared the module count
-        dmg = f"Deciplain-{e.get('version')}-macos-arm64-experimental.dmg"
-        packages = e.get("packages") or []
-        need([p.get("name") for p in packages] == [dmg] and files.get(dmg) == packages[0].get("sha256"),
-             "the disk image is missing or differs from the evidence")
+    if args.signed:
+        bad.extend(signature(get, args.project, listed, out))
     run = seconds(detail.get("started_at"), detail.get("stopped_at"))
     return {"passed": not bad, "problems": bad, "commit": args.commit, "origin": "CircleCI hosted machine",
             "github_build_provenance": False, "project": args.project, "workflow": args.workflow, "job_number": number,
@@ -198,6 +209,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for k in ("project", "workflow", "commit", "harness", "out"):
         ap.add_argument(f"--{k}", required=True)
+    ap.add_argument("--signed", action="store_true", help="also fetch the signature and check which job made it")
     ap.add_argument("--anonymous", action="store_true", help="public project: read without a login")
     a = ap.parse_args()
     if Path(a.out).exists():

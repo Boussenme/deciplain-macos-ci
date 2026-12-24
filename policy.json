@@ -67,6 +67,22 @@
   "stops",
   "data_kept"
  ],
+ "required_github_jobs": [
+  "Privacy scan",
+  "Linux tests (Python 3.11)",
+  "Linux tests (Python 3.12)",
+  "Linux tests (Python 3.13)",
+  "Documentation site (strict build)",
+  "Windows security mechanisms (Python 3.11)",
+  "Windows security mechanisms (Python 3.13)",
+  "Windows installer",
+  "Windows app window (browser)",
+  "Windows app window (window)",
+  "Windows app window (fallback)",
+  "Windows app window (lockdown)",
+  "macOS x86_64",
+  "Linux release archive"
+ ],
  "mandatory_modules": [
   "tests.test_platform_layer",
   "tests.test_platform_x2",

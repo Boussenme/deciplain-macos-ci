@@ -8,6 +8,7 @@ parameters:
   commit: {type: string, default: ""}
   suite: {type: enum, enum: [full, mandatory], default: full}
   check_identity: {type: boolean, default: false}
+  sign: {type: boolean, default: false}
   # set by scripts/decide.py
   target_sha: {type: string, default: ""}
   on_main: {type: boolean, default: false}
@@ -72,6 +73,9 @@ jobs:
       - store_artifacts:
           path: out
           destination: not-a-release
+      - persist_to_workspace:
+          root: .
+          paths: [out]
       - when:
           condition: << pipeline.parameters.on_main >>
           steps:
@@ -81,9 +85,30 @@ jobs:
             - save_cache:
                 key: macos-passed-v1-{{ epoch }}
                 paths: [~/macos-passed]
+  # A machine of its own that runs nothing the macOS job produced. Started by hand only (sign = true).
+  sign:
+    docker:
+      - image: cimg/python:3.13
+    resource_class: small
+    environment:
+      HARNESS_SHA: << pipeline.git.revision >>
+      PIPELINE_ID: << pipeline.id >>
+    steps:
+      - checkout
+      - attach_workspace:
+          at: received
+      - run:
+          name: Judge the evidence again, then sign its checksums
+          command: python3 -I scripts/sign.py received/out
+      - store_artifacts:
+          path: received/out/SHA256SUMS.sigstore.json
+          destination: SHA256SUMS.sigstore.json
 
 workflows:
   macos-arm64:
     when: pipeline.parameters.target_sha != ""
     jobs:
       - macos-arm64
+      - sign:
+          requires: [macos-arm64]
+          filters: pipeline.parameters.sign == true

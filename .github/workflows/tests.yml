@@ -1,0 +1,35 @@
+# The offline tests of this repository on a GitHub machine, with the real cosign: does the checking program refuse
+# everything it must refuse? Simulated runs only. No secret, no right to write or publish, nothing is signed.
+name: Tests
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: cosign 3.1.7 (pinned, checksum verified)
+        run: |
+          python3 -I - <<'EOF' > "$RUNNER_TEMP/want"
+          import sys; sys.path.insert(0, "scripts")
+          import sign; print(sign.COSIGN); print(sign.COSIGN_SHA256)
+          EOF
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/cosign" "$(sed -n 1p "$RUNNER_TEMP/want")"
+          echo "$(sed -n 2p "$RUNNER_TEMP/want")  $RUNNER_TEMP/cosign" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/cosign"
+      - name: Tests (none may be skipped)
+        run: |
+          COSIGN="$RUNNER_TEMP/cosign" python3 -B -m unittest discover -s tests 2>&1 | tee "$RUNNER_TEMP/log"
+          test "${PIPESTATUS[0]}" = 0 && tail -1 "$RUNNER_TEMP/log" | grep -qx OK
