@@ -28,7 +28,7 @@ WORK = Path(os.environ.get("DECIPLAIN_CI_WORK") or Path.home() / "deciplain-ci")
 TREE = WORK / "deciplain"
 STATE = WORK / "state.json"
 SHA = re.compile(r"[0-9a-f]{40}")
-LIMITS = {"dependencies": 420, "interface": 300, "mechanisms": 240, "suite": 1500, "package": 420, "app_smoke": 420,
+LIMITS = {"dependencies": 420, "interface": 300, "mechanisms": 240, "suite": 720, "package": 420, "app_smoke": 420,
           "update": 420}  # seconds; a hanging step must not eat the free credits
 PRIVATE_ENV = re.compile(r"TOKEN|SECRET|PASSWORD|CONTINUATION|CREDENTIAL|_KEY$", re.I)
 

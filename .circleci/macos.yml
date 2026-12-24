@@ -41,12 +41,12 @@ jobs:
           name: Keychain, local socket, process, lock and Seatbelt mechanisms
           command: python3 -I scripts/evidence.py run mechanisms
       - run:
-          name: Test suite
-          when: always  # one run gives the whole picture; the last step fails the job if anything failed
+          name: Test suite  # not started when a mechanism above failed: hundreds of tests need them, at 200 credits a minute
+          no_output_timeout: 15m  # longer than evidence.py's own limit, so that a stop is recorded by it
           command: python3 -I scripts/evidence.py run suite
       - run:
           name: Build Deciplain.app and the disk image
-          when: always
+          when: always  # does not depend on the tests; the last step fails the job if anything failed or did not run
           command: python3 -I scripts/evidence.py run package
       - run:
           name: Start, check and stop the app from the disk image

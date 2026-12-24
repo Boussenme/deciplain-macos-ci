@@ -2,8 +2,9 @@
 
     python3 -I scripts/trust_gate.py --project SLUG --workflow WORKFLOW_ID --commit SHA --harness SHA --out NEW_DIR
 
-Everything is read from CircleCI itself over HTTPS (public project: no token), never from files somebody hands over:
-the project, the workflow, the job, its commit and its artifacts. The gate then checks the evidence, every checksum
+Everything is read from CircleCI itself, never from files somebody hands over. The project is not public (CircleCI
+shows the account name of whoever starts a run), so the signed-in CircleCI CLI does the reading; this script never
+sees its token. For a public project, --anonymous reads over HTTPS without a login. The gate reads the project, the workflow, the job, its commit and its artifacts, then checks the evidence, every checksum
 and the disk image. It passes only if every single point holds; anything missing, skipped, cancelled or unreadable
 fails. The result says CircleCI. It must never be presented as GitHub build provenance.
 """
@@ -14,7 +15,9 @@ import datetime
 import json
 import math
 import re
+import subprocess
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -46,6 +49,39 @@ def fetch(url: str) -> bytes:
     if len(data) > MAX_BYTES:
         raise ValueError("file too large")
     return data
+
+
+class Cli:
+    """Reads through `circleci`. Artifacts are downloaded once per job, then looked up by the address in the listing."""
+
+    def __init__(self, folder: str):
+        self.folder, self.files, self.jobs = Path(folder), {}, {}
+
+    def run(self, *args) -> bytes:
+        p = subprocess.run(["circleci", *args], capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
+        if p.returncode:
+            raise ValueError(f"circleci {args[0]} failed with exit code {p.returncode}")
+        return p.stdout
+
+    def __call__(self, url: str) -> bytes:
+        if url in self.files:
+            return self.files[url].read_bytes()
+        if not url.startswith(API + "/"):
+            raise ValueError("an artifact that is not in the job's own listing")
+        data = self.run("api", "api/v2" + url.removeprefix(API))
+        if url.partition("?")[0].endswith("/job"):
+            self.jobs.update({str(j.get("job_number")): j["id"] for j in ev.strict_json(data)["items"]})
+        if url.partition("?")[0].endswith("/artifacts"):
+            number = url.partition("?")[0].split("/")[-2]
+            where = self.folder / number
+            if not where.exists():
+                self.run("job", "artifact", self.jobs[number], "--output", str(where))
+            for a in ev.strict_json(data)["items"]:
+                hits = [p for p in where.rglob(Path(a["path"]).name) if p.as_posix().endswith("/" + a["path"])]
+                if len(hits) != 1 or hits[0].is_symlink():
+                    raise ValueError(f"{len(hits)} downloaded files for one artifact: {a['path']}")
+                self.files[a["url"]] = hits[0]
+        return data
 
 
 def pages(get, url: str) -> list:
@@ -160,11 +196,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for k in ("project", "workflow", "commit", "harness", "out"):
         ap.add_argument(f"--{k}", required=True)
+    ap.add_argument("--anonymous", action="store_true", help="public project: read without a login")
     a = ap.parse_args()
     if Path(a.out).exists():
         ap.error("--out must be a new folder")
     try:
-        result = check(a, ev.policy())
+        with tempfile.TemporaryDirectory() as tmp:
+            result = check(a, ev.policy(), fetch if a.anonymous else Cli(tmp))
     except Exception as exc:  # unreadable or unreachable is never a pass
         result = {"passed": False, "problems": [f"not verifiable: {type(exc).__name__}: {exc}"]}
     print(json.dumps(result, indent=1))

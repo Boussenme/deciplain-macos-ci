@@ -6,6 +6,7 @@ import copy
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -448,6 +449,33 @@ class GateTests(Repo):
     def test_reports_are_judged_again(self):
         (self.src / "macos_mechanisms.json").write_text(report(POL["required_mechanisms"], keychain_round_trip="SKIP"))
         self.assertFalse(self.verdict()["passed"])
+
+    def through_cli(self, damage=lambda folder: None):
+        self.seal()
+        self.jobs[0]["id"] = "33333333-3333-4333-8333-333333333333"
+        test = self
+
+        class FakeCli(gate.Cli):
+            def run(self, *args):
+                if args[0] == "api":
+                    return test.get("https://circleci.com/" + args[1])
+                test.assertEqual(args[:3], ("job", "artifact", test.jobs[0]["id"]))
+                shutil.copytree(test.src, Path(args[4]) / "nested")
+                damage(Path(args[4]) / "nested")
+                return b""
+
+        args = types.SimpleNamespace(project=SLUG, workflow=WF, commit=COMMIT, harness=HARNESS, out=str(self.tmp / "cli"))
+        return gate.check(args, POL, FakeCli(str(self.tmp / "work")))
+
+    def test_reading_through_the_signed_in_cli(self):
+        self.assertEqual(self.through_cli()["problems"], [])
+
+    def test_a_damaged_download_fails(self):
+        self.assertFalse(self.through_cli(lambda f: next(f.glob("*.dmg")).write_bytes(b"x"))["passed"])
+
+    def test_a_missing_download_is_an_error(self):
+        with self.assertRaises(ValueError):
+            self.through_cli(lambda f: (f / "update.json").unlink())
 
     def test_only_circleci_addresses_over_https(self):
         for url in ("http://circleci.com/x", "https://evil.example/x", "https://circle-artifacts.com.evil.example/x", "file:///etc/passwd"):

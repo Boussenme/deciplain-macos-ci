@@ -32,9 +32,10 @@ One job on `m4pro.medium`, macOS 15:
 
 1. checks that the machine is native Apple Silicon macOS and the source is exactly the requested commit, from a branch or
    tag of the canonical repository;
-2. builds the interface;
+2. builds the interface, and downloads the exact Python that Deciplain's app ships (checked against its SHA-256). The
+   machine's own Python loads libraries from Homebrew's folder, which Deciplain's sandbox correctly refuses to read;
 3. checks the Keychain round trip, local socket identity, process and lock behaviour, and both Seatbelt sandboxes with
-   Deciplain's own `macos_smoke.py`;
+   Deciplain's own `macos_smoke.py`. If one fails, the test suite is not started and the run fails;
 4. runs the full test suite, including connected accounts, sign-in, pairing and API security;
 5. builds the app and disk image with Deciplain's own `build_app.sh`, starts, checks and stops the app, and replaces it
    while it runs;
@@ -50,7 +51,8 @@ Connected-account tests that need Linux's bubblewrap are among them, so they are
 python3 -I scripts/trust_gate.py --project SLUG --workflow WORKFLOW_ID --commit RELEASE_COMMIT --harness THIS_REPO_COMMIT --out NEW_FOLDER
 ```
 
-The gate reads everything from CircleCI itself, without a token. It passes only if the run is from this project, this
+The gate reads everything from CircleCI itself, through the signed-in `circleci` command, because this project's runs are
+not public. It never reads or prints the token. It passes only if the run is from this project, this
 reviewed configuration and that exact commit, on an Apple Silicon machine, with the full suite, every check passed and
 every checksum correct. It publishes nothing.
 
